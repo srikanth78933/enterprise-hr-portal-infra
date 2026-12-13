@@ -16,6 +16,10 @@ pipeline {
         AWS_SECRET_ACCESS_KEY = credentials('AWS_SECRET_ACCESS_KEY')
         AWS_DEFAULT_REGION    = 'ap-south-1'
 
+        // Copy params into env vars for the sh steps: on a job's first build Jenkins
+        // has not registered the parameters yet, so $ENVIRONMENT / $ACTION would be empty.
+        TF_ENV           = "${params.ENVIRONMENT}"
+        TF_ACTION        = "${params.ACTION}"
         TF_DIR           = "environments/${params.ENVIRONMENT}"
         LOCK_TABLE       = 'enterprise-hr-portal-tf-locks'
         TF_IN_AUTOMATION = 'true'
@@ -94,12 +98,12 @@ pipeline {
         stage('Plan') {
             steps {
                 sh '''
-                    if [ "$ACTION" = "destroy" ]; then
+                    if [ "$TF_ACTION" = "destroy" ]; then
                         terraform -chdir=$TF_DIR plan -destroy -out=tfplan
                     else
                         terraform -chdir=$TF_DIR plan -out=tfplan
                     fi
-                    terraform -chdir=$TF_DIR show -no-color tfplan > plan-$ENVIRONMENT.txt
+                    terraform -chdir=$TF_DIR show -no-color tfplan > plan-$TF_ENV.txt
                 '''
                 archiveArtifacts artifacts: "plan-${params.ENVIRONMENT}.txt"
             }
@@ -128,7 +132,7 @@ pipeline {
                     CLUSTER=$(terraform -chdir=$TF_DIR output -raw cluster_name 2>/dev/null || true)
                     if [ -n "$CLUSTER" ] && aws eks describe-cluster --name "$CLUSTER" >/dev/null 2>&1; then
                         aws eks update-kubeconfig --name "$CLUSTER"
-                        helm uninstall enterprise-hr-portal -n "hr-portal-$ENVIRONMENT" --wait || true
+                        helm uninstall enterprise-hr-portal -n "hr-portal-$TF_ENV" --wait || true
                         helm uninstall beats -n monitoring || true
                         for i in $(seq 1 30); do
                             [ -z "$(kubectl get ingress -A -o name 2>/dev/null)" ] && break

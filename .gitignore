@@ -18,3 +18,7 @@ terraform.rc
 .vscode/
 .DS_Store
 Thumbs.db
+
+# SSH keys
+*.pem
+try 
