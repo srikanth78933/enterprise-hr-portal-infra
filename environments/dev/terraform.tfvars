@@ -69,4 +69,4 @@ elk_data_volume_size = 30
 # Spot instance for ELK (cheaper; data stays on its separate EBS volume if AWS reclaims it)
 elk_use_spot = true
 # Who may open Kibana (your public IP; update it if your IP changes)
-kibana_allowed_cidrs = ["106.222.200.45/32"]
+kibana_allowed_cidrs = ["106.222.200.45/32", "106.222.203.217/32"]
